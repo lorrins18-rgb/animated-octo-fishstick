@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Плотный фломастер на экране</title>
+    <style>
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden; /* Убираем любую прокрутку */
+            background-color: #000;
+        }
+        #bg-image {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover; /* Изображение заполнит весь экран без искажений */
+            z-index: 1;
+        }
+        #drawingCanvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 2;
+            touch-action: none; /* Блокируем стандартные жесты браузера */
+        }
+    </style>
+</head>
+<body>
+
+    <img id="bg-image" src="screenshot.png" alt="Экран блокировки">
+    
+    <canvas id="drawingCanvas"></canvas>
+
+    <script>
+        const canvas = document.getElementById('drawingCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Настраиваем размер холста точно под экран устройства
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            
+            // --- ВОТ ИЗМЕНЕНИЕ: мы убрали прозрачность ---
+            // Было: ctx.strokeStyle = 'rgba(255, 20, 147, 0.6)'; (0.6 - это 60% прозрачности)
+            // Стало: rgb(255, 20, 147) или rgba(255, 20, 147, 1.0) (1.0 - это 100% плотности)
+            ctx.strokeStyle = 'rgba(255, 20, 147, 1.0)'; // Ярко-розовый цвет, полностью непрозрачный
+            
+            ctx.lineWidth = 18; // Толщина линии
+            ctx.lineCap = 'round'; // Закругленные концы
+            ctx.lineJoin = 'round'; // Сглаживание углов
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        let isDrawing = false;
+
+        function startDrawing(e) {
+            isDrawing = true;
+            draw(e);
+        }
+
+        function stopDrawing() {
+            isDrawing = false;
+            ctx.beginPath(); // Начинаем новый путь, чтобы линии не соединялись
+        }
+
+        function draw(e) {
+            if (!isDrawing) return;
+
+            e.preventDefault(); // Останавливаем прокрутку страницы при касании
+
+            // Получаем координаты
+            let x = e.clientX || (e.touches && e.touches[0].clientX);
+            let y = e.clientY || (e.touches && e.touches[0].clientY);
+
+            ctx.lineTo(x, y);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+        }
+
+        // Сенсорные события
+        canvas.addEventListener('touchstart', startDrawing, { passive: false });
+        canvas.addEventListener('touchmove', draw, { passive: false });
+        canvas.addEventListener('touchend', stopDrawing);
+        canvas.addEventListener('touchcancel', stopDrawing);
+
+        // Мышиные события (для теста)
+        canvas.addEventListener('mousedown', startDrawing);
+        canvas.addEventListener('mousemove', draw);
+        canvas.addEventListener('mouseup', stopDrawing);
+        canvas.addEventListener('mouseout', stopDrawing);
+    </script>
+</body>
+</html>
